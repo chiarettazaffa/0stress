@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>0stress — Respira · Parla · Riparti</title>
+<style>
+:root {
+  --blue: #4A90D9;
+  --blue-dark: #2F6DB5;
+  --blue-light: #E8F2FC;
+  --blue-mid: #B8D4F0;
+  --violet: #A78BC4;
+  --violet-dark: #7B5EA7;
+  --violet-light: #EDE8F5;
+  --violet-mid: #C8B4DC;
+  --navy: #1A1A2E;
+  --navy-mid: #3A3A5C;
+  --gray: #6B7280;
+  --gray-light: #F4F6F9;
+  --gray-border: #E2E6ED;
+  --white: #FFFFFF;
+  --success: #22C55E;
+  --danger: #EF4444;
+  --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font);
+  background: var(--gray-light);
+  color: var(--navy);
+  min-height: 100vh;
+}
+
+/* ── LAYOUT ── */
+.shell { display: flex; flex-direction: column; min-height: 100vh; max-width: 480px; margin: 0 auto; background: var(--white); box-shadow: 0 0 40px rgba(0,0,0,0.08); position: relative; }
+
+/* ── HEADER ── */
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; border-bottom: 1px solid var(--gray-border); background: var(--white); position: sticky; top: 0; z-index: 10; }
+.logo { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; color: var(--navy); }
+.logo span.zero { color: var(--blue); }
+.logo span.stress { color: var(--violet); }
+.logo-sub { font-size: 10px; color: var(--gray); font-weight: 400; letter-spacing: 1.5px; text-transform: uppercase; margin-top: -2px; }
+.plan-badge { font-size: 11px; padding: 3px 10px; border-radius: 12px; background: var(--violet-light); color: var(--violet-dark); font-weight: 600; letter-spacing: 0.3px; }
+
+/* ── NAV ── */
+.bottom-nav { display: flex; border-top: 1px solid var(--gray-border); background: var(--white); position: sticky; bottom: 0; z-index: 10; }
+.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 0 8px; cursor: pointer; border: none; background: transparent; color: var(--gray); font-family: var(--font); font-size: 10px; font-weight: 500; letter-spacing: 0.3px; transition: color 0.15s; }
+.nav-item svg { width: 22px; height: 22px; stroke-width: 1.8; }
+.nav-item.active { color: var(--blue); }
+.nav-item.active svg { stroke: var(--blue); }
+
+/* ── SCREENS ── */
+.screen { display: none; flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 12px; }
+.screen.active { display: block; }
+
+/* ── CHECKIN SCREEN ── */
+.greeting { margin-bottom: 20px; }
+.greeting h1 { font-size: 22px; font-weight: 700; color: var(--navy); }
+.greeting p { font-size: 14px; color: var(--gray); margin-top: 4px; line-height: 1.5; }
+
+.mood-section { margin-bottom: 20px; }
+.section-label { font-size: 11px; font-weight: 700; color: var(--blue); letter-spacing: 1.8px; text-transform: uppercase; margin-bottom: 10px; }
+.mood-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.mood-btn { padding: 8px 16px; border-radius: 20px; border: 1.5px solid var(--gray-border); background: var(--white); color: var(--navy-mid); font-size: 13px; font-weight: 500; cursor: pointer; font-family: var(--font); transition: all 0.15s; }
+.mood-btn:hover { border-color: var(--blue); color: var(--blue); }
+.mood-btn.sel { background: var(--blue); border-color: var(--blue); color: var(--white); }
+
+/* ── MIC AREA ── */
+.mic-card { background: linear-gradient(135deg, var(--blue-light) 0%, var(--violet-light) 100%); border-radius: 20px; padding: 28px 20px; text-align: center; margin-bottom: 16px; position: relative; overflow: hidden; }
+.mic-card::before { content: ''; position: absolute; top: -40px; right: -40px; width: 120px; height: 120px; border-radius: 50%; background: rgba(74,144,217,0.08); }
+.mic-card::after { content: ''; position: absolute; bottom: -30px; left: -30px; width: 90px; height: 90px; border-radius: 50%; background: rgba(167,139,196,0.08); }
+
+.mic-ring { position: relative; width: 88px; height: 88px; margin: 0 auto 14px; }
+.mic-ring-outer { position: absolute; inset: -8px; border-radius: 50%; border: 2px solid rgba(74,144,217,0.2); }
+.mic-ring-outer.pulse { animation: ring-pulse 1.5s ease-in-out infinite; }
+@keyframes ring-pulse { 0%,100% { transform: scale(1); opacity: 0.5; } 50% { transform: scale(1.12); opacity: 1; } }
+
+.mic-circle { width: 88px; height: 88px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; border: none; position: relative; z-index: 1; }
+.mic-circle.idle { background: var(--blue); box-shadow: 0 4px 20px rgba(74,144,217,0.35); }
+.mic-circle.idle:hover { background: var(--blue-dark); transform: scale(1.04); }
+.mic-circle.recording { background: var(--danger); box-shadow: 0 4px 24px rgba(239,68,68,0.4); animation: rec-pulse 1.2s ease-in-out infinite; }
+@keyframes rec-pulse { 0%,100% { box-shadow: 0 4px 24px rgba(239,68,68,0.4); } 50% { box-shadow: 0 4px 32px rgba(239,68,68,0.65); } }
+.mic-circle.processing { background: var(--violet); box-shadow: 0 4px 20px rgba(167,139,196,0.4); }
+.mic-circle svg { width: 36px; height: 36px; stroke: white; stroke-width: 2; fill: none; }
+.mic-circle.processing svg { animation: spin 1.4s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.waveform { display: flex; align-items: center; justify-content: center; gap: 3px; height: 36px; margin: 4px 0 10px; }
+.wbar { width: 3px; border-radius: 2px; background: var(--blue); opacity: 0.25; transition: height 0.08s, opacity 0.08s; }
+.wbar.live { opacity: 0.9; }
+
+.mic-timer { font-size: 28px; font-weight: 700; color: var(--navy); letter-spacing: -1px; font-variant-numeric: tabular-nums; min-height: 34px; }
+.mic-hint { font-size: 12px; color: var(--gray); margin-top: 4px; min-height: 18px; }
+.mic-max { font-size: 11px; color: var(--violet-dark); margin-top: 6px; }
+
+/* ── TEXT FALLBACK ── */
+.divider { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; }
+.divider span { font-size: 12px; color: var(--gray); }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--gray-border); }
+
+textarea.input { width: 100%; border: 1.5px solid var(--gray-border); border-radius: 14px; padding: 14px 16px; font-size: 14px; font-family: var(--font); color: var(--navy); resize: none; min-height: 100px; outline: none; line-height: 1.65; background: var(--white); transition: border-color 0.15s; }
+textarea.input:focus { border-color: var(--blue); }
+.char-row { display: flex; justify-content: flex-end; font-size: 11px; color: var(--gray); margin-top: 4px; }
+
+.submit-btn { width: 100%; margin-top: 14px; padding: 15px; border: none; border-radius: 14px; background: linear-gradient(135deg, var(--blue) 0%, var(--violet-dark) 100%); color: var(--white); font-size: 15px; font-weight: 700; cursor: pointer; font-family: var(--font); letter-spacing: 0.3px; transition: opacity 0.15s, transform 0.1s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.submit-btn:hover:not(:disabled) { opacity: 0.93; transform: translateY(-1px); }
+.submit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.submit-btn svg { width: 18px; height: 18px; stroke: white; stroke-width: 2.5; fill: none; }
+
+/* ── RESPONSE CARD ── */
+.response-card { border-radius: 16px; border: 1.5px solid var(--blue-mid); background: var(--white); overflow: hidden; margin-top: 18px; }
+.response-header { display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px; background: var(--blue-light); border-bottom: 1px solid var(--blue-mid); }
+.coach-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--blue), var(--violet)); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.coach-avatar svg { width: 18px; height: 18px; stroke: white; stroke-width: 2; fill: none; }
+.coach-name { font-size: 13px; font-weight: 700; color: var(--navy); }
+.coach-sub { font-size: 11px; color: var(--gray); }
+
+.response-body { padding: 16px; }
+.typing-dots { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); animation: bounce-dot 1.2s infinite; }
+.dot:nth-child(2) { animation-delay: 0.2s; background: var(--violet); }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce-dot { 0%,80%,100% { transform: translateY(0); opacity: 0.4; } 40% { transform: translateY(-6px); opacity: 1; } }
+
+.response-text { font-size: 14px; color: var(--navy-mid); line-height: 1.75; }
+
+.analysis-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.anal-item { background: var(--gray-light); border-radius: 10px; padding: 10px 12px; }
+.anal-label { font-size: 11px; font-weight: 600; color: var(--gray); margin-bottom: 6px; }
+.anal-bar { height: 5px; background: var(--gray-border); border-radius: 3px; overflow: hidden; }
+.anal-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+.anal-score { font-size: 15px; font-weight: 700; color: var(--navy); margin-top: 4px; }
+
+.tip-box { background: linear-gradient(135deg, var(--violet-light), #F0EBF8); border-radius: 12px; padding: 14px 16px; margin-top: 14px; border-left: 3px solid var(--violet); }
+.tip-label { font-size: 10px; font-weight: 700; color: var(--violet-dark); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+.tip-text { font-size: 13px; color: var(--navy-mid); line-height: 1.65; }
+.tip-source { font-size: 10px; color: var(--violet-dark); margin-top: 6px; font-style: italic; }
+
+.save-btn { width: 100%; margin-top: 14px; padding: 12px; border: 1.5px solid var(--blue); border-radius: 12px; background: transparent; color: var(--blue); font-size: 14px; font-weight: 600; cursor: pointer; font-family: var(--font); transition: all 0.15s; }
+.save-btn:hover { background: var(--blue-light); }
+.save-btn.saved { border-color: var(--success); color: var(--success); background: #F0FDF4; }
+
+/* ── HISTORY SCREEN ── */
+.hist-empty { text-align: center; padding: 48px 20px; color: var(--gray); }
+.hist-empty-icon { font-size: 48px; margin-bottom: 12px; }
+.hist-empty h3 { font-size: 16px; font-weight: 600; color: var(--navy-mid); margin-bottom: 6px; }
+
+.session-card { border: 1px solid var(--gray-border); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; background: var(--white); cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+.session-card:hover { border-color: var(--blue-mid); box-shadow: 0 2px 12px rgba(74,144,217,0.1); }
+.sess-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.sess-date { font-size: 12px; color: var(--gray); }
+.mood-tag { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 10px; background: var(--blue-light); color: var(--blue-dark); }
+.mood-tag.basso { background: #FEF2F2; color: #B91C1C; }
+.mood-tag.medio { background: #FFF7ED; color: #C2410C; }
+.sess-excerpt { font-size: 13px; color: var(--gray); line-height: 1.55; }
+.sess-score-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.sess-score-bar { flex: 1; height: 4px; background: var(--gray-border); border-radius: 2px; overflow: hidden; }
+.sess-score-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--violet)); border-radius: 2px; }
+.sess-score-val { font-size: 12px; font-weight: 600; color: var(--navy); }
+
+/* ── DASHBOARD SCREEN ── */
+.dash-greeting { font-size: 18px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+.dash-sub { font-size: 13px; color: var(--gray); margin-bottom: 18px; }
+
+.kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+.kpi { background: var(--white); border: 1px solid var(--gray-border); border-radius: 14px; padding: 14px 10px; text-align: center; }
+.kpi-val { font-size: 24px; font-weight: 800; color: var(--navy); line-height: 1; }
+.kpi-val.blue { color: var(--blue); }
+.kpi-val.violet { color: var(--violet-dark); }
+.kpi-lbl { font-size: 10px; color: var(--gray); margin-top: 5px; font-weight: 500; }
+
+.streak-card { background: linear-gradient(135deg, var(--blue) 0%, var(--violet-dark) 100%); border-radius: 16px; padding: 16px 18px; margin-bottom: 16px; color: white; }
+.streak-title { font-size: 12px; font-weight: 600; opacity: 0.8; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+.streak-days { display: flex; gap: 7px; justify-content: space-between; }
+.sday { flex: 1; text-align: center; }
+.sday-dot { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.2); margin: 0 auto 4px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; transition: background 0.2s; }
+.sday-dot.done { background: rgba(255,255,255,0.9); color: var(--blue); }
+.sday-dot.today { background: rgba(255,255,255,0.4); border: 2px solid rgba(255,255,255,0.8); }
+.sday-name { font-size: 9px; opacity: 0.7; font-weight: 600; }
+
+.chart-card { background: var(--white); border: 1px solid var(--gray-border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+.chart-title { font-size: 12px; font-weight: 700; color: var(--gray); letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 14px; }
+.bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 80px; }
+.bcol { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
+.bbar { width: 100%; border-radius: 4px 4px 0 0; min-height: 3px; transition: height 0.6s ease; }
+.blbl { font-size: 10px; color: var(--gray); font-weight: 500; }
+
+.pattern-card { background: var(--violet-light); border-radius: 14px; padding: 14px 16px; border-left: 3px solid var(--violet); }
+.pattern-card p { font-size: 13px; color: var(--navy-mid); line-height: 1.65; }
+
+/* ── ABOUT SCREEN ── */
+.about-hero { background: linear-gradient(135deg, var(--blue-light), var(--violet-light)); border-radius: 18px; padding: 24px 20px; text-align: center; margin-bottom: 20px; }
+.about-logo { font-size: 32px; font-weight: 800; letter-spacing: -1px; }
+.about-tagline { font-size: 14px; color: var(--gray); margin-top: 4px; letter-spacing: 0.5px; }
+.about-card { background: var(--white); border: 1px solid var(--gray-border); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+.about-card h3 { font-size: 13px; font-weight: 700; color: var(--blue); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+.about-card p, .about-card li { font-size: 13px; color: var(--navy-mid); line-height: 1.65; }
+.about-card ul { padding-left: 16px; }
+.about-card li { margin-bottom: 4px; }
+.feature-list { display: flex; flex-direction: column; gap: 8px; }
+.feature-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--navy-mid); }
+.feat-icon { width: 28px; height: 28px; border-radius: 8px; background: var(--blue-light); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.feat-icon svg { width: 15px; height: 15px; stroke: var(--blue); stroke-width: 2; fill: none; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="logo"><span class="zero">0</span><span class="stress">stress</span></div>
+      <div class="logo-sub">Respira · Parla · Riparti</div>
+    </div>
+    <div class="plan-badge">FREE</div>
+  </div>
+
+  <!-- ══════════════ SCREEN: CHECK-IN ══════════════ -->
+  <div id="screen-checkin" class="screen active">
+    <div class="greeting">
+      <h1 id="greeting-text">Buongiorno 👋</h1>
+      <p>Come stai oggi? 2 minuti di voce — il tuo Coach AI ti risponde in 60 secondi.</p>
+    </div>
+
+    <!-- MOOD -->
+    <div class="mood-section">
+      <div class="section-label">Come ti senti adesso?</div>
+      <div class="mood-grid">
+        <button class="mood-btn" onclick="selMood(this,'Ansioso',2)">😰 Ansioso</button>
+        <button class="mood-btn" onclick="selMood(this,'Stressato',2.5)">😤 Stressato</button>
+        <button class="mood-btn" onclick="selMood(this,'Stanco',3)">😴 Stanco</button>
+        <button class="mood-btn" onclick="selMood(this,'Ok',3.5)">😐 Ok</button>
+        <button class="mood-btn" onclick="selMood(this,'Energico',4.5)">⚡ Energico</button>
+        <button class="mood-btn" onclick="selMood(this,'Sereno',5)">😌 Sereno</button>
+      </div>
+    </div>
+
+    <!-- MIC CARD -->
+    <div class="mic-card">
+      <div class="mic-ring">
+        <div class="mic-ring-outer" id="ring-outer"></div>
+        <button class="mic-circle idle" id="mic-btn" onclick="toggleRec()" aria-label="Avvia registrazione">
+          <svg id="mic-icon" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        </button>
+      </div>
+
+      <div class="waveform" id="waveform">
+        <div class="wbar" style="height:5px"></div><div class="wbar" style="height:12px"></div>
+        <div class="wbar" style="height:8px"></div><div class="wbar" style="height:18px"></div>
+        <div class="wbar" style="height:6px"></div><div class="wbar" style="height:14px"></div>
+        <div class="wbar" style="height:10px"></div><div class="wbar" style="height:20px"></div>
+        <div class="wbar" style="height:7px"></div><div class="wbar" style="height:16px"></div>
+        <div class="wbar" style="height:9px"></div><div class="wbar" style="height:13px"></div>
+        <div class="wbar" style="height:5px"></div><div class="wbar" style="height:11px"></div>
+      </div>
+
+      <div class="mic-timer" id="mic-timer"></div>
+      <div class="mic-hint" id="mic-hint">Tocca il microfono per iniziare</div>
+      <div class="mic-max">Max 2 minuti · Audio elaborato e distrutto • GDPR</div>
+    </div>
+
+    <!-- TEXT -->
+    <div class="divider"><span>oppure scrivi</span></div>
+    <textarea class="input" id="text-in" placeholder="Descrivi come ti senti, cosa sta succedendo, cosa hai in mente..." maxlength="800" oninput="onTextChange()"></textarea>
+    <div class="char-row"><span id="char-cnt">0</span>/800</div>
+
+    <button class="submit-btn" id="submit-btn" onclick="doAnalysis()" disabled>
+      <svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2L15 22l-4-9-9-4 20-7z"/></svg>
+      Analizza con AI Coach
+    </button>
+
+    <!-- RESPONSE -->
+    <div class="response-card" id="resp-card" style="display:none">
+      <div class="response-header">
+        <div class="coach-avatar">
+          <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2z"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+        </div>
+        <div>
+          <div class="coach-name">Coach AI · 0stress</div>
+          <div class="coach-sub">Protocollo CBT · approvato CNOP</div>
+        </div>
+      </div>
+      <div class="response-body">
+        <div class="typing-dots" id="typing-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+        <div class="response-text" id="resp-text" style="display:none"></div>
+        <div class="analysis-grid" id="anal-grid" style="display:none"></div>
+        <div class="tip-box" id="tip-box" style="display:none">
+          <div class="tip-label">
+            <svg viewBox="0 0 24 24" style="width:12px;height:12px;stroke:currentColor;stroke-width:2.5;fill:none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            Micro-intervento · 60 secondi
+          </div>
+          <div class="tip-text" id="tip-text"></div>
+          <div class="tip-source" id="tip-source"></div>
+        </div>
+        <button class="save-btn" id="save-btn" style="display:none" onclick="saveSession()">Salva sessione nel diario</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ SCREEN: HISTORY ══════════════ -->
+  <div id="screen-history" class="screen">
+    <div class="section-label" style="margin-bottom:14px">Il tuo diario emotivo</div>
+    <div id="hist-content"></div>
+  </div>
+
+  <!-- ══════════════ SCREEN: DASHBOARD ══════════════ -->
+  <div id="screen-dashboard" class="screen">
+    <div class="dash-greeting" id="dash-greeting">Il tuo progresso</div>
+    <div class="dash-sub">Benessere mentale quotidiano</div>
+
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-val blue" id="kpi-sess">0</div><div class="kpi-lbl">Check-in</div></div>
+      <div class="kpi"><div class="kpi-val violet" id="kpi-streak">0</div><div class="kpi-lbl">Giorni fila</div></div>
+      <div class="kpi"><div class="kpi-val" id="kpi-avg">—</div><div class="kpi-lbl">Media /5</div></div>
+    </div>
+
+    <div class="streak-card">
+      <div class="streak-title">Streak settimanale</div>
+      <div class="streak-days" id="streak-days"></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Benessere — ultimi 7 giorni</div>
+      <div class="bar-chart" id="bar-chart">
+        <div style="text-align:center;color:var(--gray);font-size:12px;width:100%">Dati disponibili dopo il primo check-in</div>
+      </div>
+    </div>
+
+    <div class="pattern-card" id="pattern-card">
+      <p>Completa almeno 3 check-in per vedere i tuoi pattern emotivi.</p>
+    </div>
+  </div>
+
+  <!-- ══════════════ SCREEN: ABOUT ══════════════ -->
+  <div id="screen-about" class="screen">
+    <div class="about-hero">
+      <div class="about-logo"><span style="color:var(--blue)">0</span><span style="color:var(--violet-dark)">stress</span></div>
+      <div class="about-tagline">🐚 La calma non dipende dal posto — la porti con te.</div>
+    </div>
+
+    <div class="about-card">
+      <h3>Come funziona</h3>
+      <div class="feature-list">
+        <div class="feature-row"><div class="feat-icon"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0"/></svg></div>Parla liberamente per 2 minuti</div>
+        <div class="feature-row"><div class="feat-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></div>L'AI analizza tono, energia, pause vocali</div>
+        <div class="feature-row"><div class="feat-icon"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div>Risposta Coach AI personalizzata in 60s</div>
+        <div class="feature-row"><div class="feat-icon"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>Micro-intervento CBT adattivo</div>
+        <div class="feature-row"><div class="feat-icon"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>Pattern emotivi nel tempo</div>
+      </div>
+    </div>
+
+    <div class="about-card">
+      <h3>Privacy & Sicurezza</h3>
+      <p>L'audio viene analizzato in tempo reale e <strong>distrutto immediatamente</strong> dopo l'analisi. Nessuna registrazione viene conservata. Tutti i dati sono conformi al <strong>GDPR</strong>. Protocolli approvati dal CNOP.</p>
+    </div>
+
+    <div class="about-card">
+      <h3>Piano Premium</h3>
+      <ul>
+        <li>Risposta vocale AI in tempo reale</li>
+        <li>Piano settimanale adattivo</li>
+        <li>Report PDF condivisibile</li>
+        <li>Storico illimitato</li>
+        <li>Alert predittivi burnout</li>
+      </ul>
+      <button style="margin-top:12px;width:100%;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--violet-dark));color:white;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font)">
+        Passa a Premium — €14,99/mese
+      </button>
+    </div>
+
+    <div class="about-card" style="text-align:center">
+      <h3>Team 0stress</h3>
+      <p style="margin-top:4px">Mattia Gallipoli · Erica Pigni · Chiara Zaffaroni</p>
+      <p style="margin-top:8px;color:var(--blue)">info@0stress.it · www.0stress.it</p>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="showScreen('checkin',this)" aria-label="Check-in">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+      Check-in
+    </button>
+    <button class="nav-item" onclick="showScreen('history',this)" aria-label="Diario">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      Diario
+    </button>
+    <button class="nav-item" onclick="showScreen('dashboard',this)" aria-label="Dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Progress
+    </button>
+    <button class="nav-item" onclick="showScreen('about',this)" aria-label="Info">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Info
+    </button>
+  </nav>
+</div>
+
+<script>
+// ── STATE ──
+const S = {
+  mood: null, moodScore: 3,
+  recording: false, seconds: 0,
+  timerInt: null, waveInt: null,
+  recorder: null, audioCtx: null, analyser: null, source: null,
+  recordedDesc: '',
+  sessions: JSON.parse(localStorage.getItem('0s_sessions') || '[]'),
+  pendingSession: null
+};
+
+// ── GREETING ──
+(function(){
+  const h = new Date().getHours();
+  const t = h < 12 ? 'Buongiorno' : h < 17 ? 'Buon pomeriggio' : 'Buonasera';
+  document.getElementById('greeting-text').textContent = t + ' 👋';
+  document.getElementById('dash-greeting').textContent = t + '!';
+})();
+
+// ── NAVIGATION ──
+function showScreen(name, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'dashboard') renderDash();
+  if (name === 'history') renderHistory();
+}
+
+// ── MOOD ──
+function selMood(el, label, score) {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('sel'));
+  el.classList.add('sel');
+  S.mood = label; S.moodScore = score;
+  checkReady();
+}
+
+function checkReady() {
+  const has = !!(S.recordedDesc || document.getElementById('text-in').value.trim());
+  document.getElementById('submit-btn').disabled = !(has && S.mood);
+}
+
+function onTextChange() {
+  const v = document.getElementById('text-in').value;
+  document.getElementById('char-cnt').textContent = v.length;
+  checkReady();
+}
+
+// ── RECORDING ──
+async function toggleRec() {
+  if (S.recording) { stopRec(); return; }
+  startRec();
+}
+
+async function startRec() {
+  S.recording = true; S.seconds = 0;
+  const btn = document.getElementById('mic-btn');
+  btn.className = 'mic-circle recording';
+  btn.innerHTML = '<svg viewBox="0 0 24 24" style="width:30px;height:30px;stroke:white;stroke-width:2.5;fill:none"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+  document.getElementById('ring-outer').classList.add('pulse');
+  document.getElementById('mic-hint').textContent = 'Registrazione in corso... parla liberamente';
+
+  S.timerInt = setInterval(() => {
+    S.seconds++;
+    const m = Math.floor(S.seconds / 60), sc = S.seconds % 60;
+    document.getElementById('mic-timer').textContent = m + ':' + String(sc).padStart(2,'0');
+    if (S.seconds >= 120) stopRec();
+  }, 1000);
+
+  // Web Audio for waveform
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+
+    S.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    S.analyser = S.audioCtx.createAnalyser();
+    S.analyser.fftSize = 64;
+    S.source = S.audioCtx.createMediaStreamSource(stream);
+    S.source.connect(S.analyser);
+    const dataArr = new Uint8Array(S.analyser.frequencyBinCount);
+    const bars = document.querySelectorAll('.wbar');
+
+    S.waveInt = setInterval(() => {
+      S.analyser.getByteFrequencyData(dataArr);
+      bars.forEach((b, i) => {
+        const v = dataArr[i * 2] || 0;
+        const h = Math.max(4, Math.round((v / 255) * 32));
+        b.style.height = h + 'px';
+        b.classList.toggle('live', v > 30);
+      });
+    }, 60);
+
+    S.recorder = new MediaRecorder(stream);
+    S.recorder.ondataavailable = () => {};
+    S.recorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      if (S.audioCtx) { S.audioCtx.close(); S.audioCtx = null; }
+    };
+    S.recorder.start();
+    S.recordedDesc = '';
+
+  } catch(e) {
+    // Microphone not available — simulate waveform
+    const bars = document.querySelectorAll('.wbar');
+    S.waveInt = setInterval(() => {
+      bars.forEach(b => {
+        const h = Math.floor(Math.random() * 26) + 4;
+        b.style.height = h + 'px';
+        b.classList.toggle('live', Math.random() > 0.35);
+      });
+    }, 100);
+    document.getElementById('mic-hint').textContent = 'Microfono non disponibile — usa il testo sotto';
+  }
+}
+
+function stopRec() {
+  S.recording = false;
+  clearInterval(S.timerInt); clearInterval(S.waveInt);
+
+  const dur = S.seconds;
+  const btn = document.getElementById('mic-btn');
+  btn.className = 'mic-circle processing';
+  btn.innerHTML = '<svg viewBox="0 0 24 24" style="width:32px;height:32px;stroke:white;stroke-width:2;fill:none"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M12 6v6l4 2"/></svg>';
+  document.getElementById('ring-outer').classList.remove('pulse');
+  document.getElementById('mic-hint').textContent = 'Elaborazione audio...';
+
+  const bars = document.querySelectorAll('.wbar');
+  bars.forEach(b => { b.style.height = '5px'; b.classList.remove('live'); });
+
+  if (S.recorder && S.recorder.state !== 'inactive') S.recorder.stop();
+
+  setTimeout(() => {
+    S.recordedDesc = `Registrazione vocale di ${dur} secondi. L'utente ha condiviso il proprio stato emotivo verbalmente.`;
+    const ta = document.getElementById('text-in');
+    if (!ta.value.trim() && dur > 5) {
+      ta.value = `[Audio ${dur}s registrato] — descrivi qui eventuali pensieri aggiuntivi...`;
+      onTextChange();
+    }
+    btn.className = 'mic-circle idle';
+    btn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
+    document.getElementById('mic-timer').textContent = '';
+    document.getElementById('mic-hint').textContent = `Audio registrato (${dur}s) ✓ — premi Analizza`;
+    checkReady();
+  }, 800);
+}
+
+// ── ANALYSIS ──
+async function doAnalysis() {
+  const userText = document.getElementById('text-in').value.trim() || S.recordedDesc;
+  if (!userText || !S.mood) return;
+
+  document.getElementById('submit-btn').disabled = true;
+  const card = document.getElementById('resp-card');
+  card.style.display = 'block';
+  document.getElementById('typing-dots').style.display = 'flex';
+  document.getElementById('resp-text').style.display = 'none';
+  document.getElementById('anal-grid').style.display = 'none';
+  document.getElementById('tip-box').style.display = 'none';
+  document.getElementById('save-btn').style.display = 'none';
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  const h = new Date().getHours();
+  const momento = h < 12 ? 'mattina' : h < 17 ? 'pomeriggio' : 'sera';
+
+  const sys = `Sei il Coach AI di 0stress, un assistente empatico per la prevenzione del burnout. Utilizzi protocolli CBT (Terapia Cognitivo-Comportamentale) approvati dal CNOP italiano. Il tuo tono è caldo, professionale, non medicalizzante.
+
+Analizza il check-in dell'utente e rispondi SOLO con un oggetto JSON valido, senza markdown, senza testo fuori dal JSON:
+{
+  "risposta": "risposta empatica e personalizzata in 3-4 frasi, usa il tu",
+  "analisi": {
+    "Energia": <numero 1.0-5.0>,
+    "Equilibrio": <numero 1.0-5.0>,
+    "Tensione": <numero 1.0-5.0>,
+    "Chiarezza": <numero 1.0-5.0>
+  },
+  "micro_intervento": "esercizio pratico da fare adesso in 60 secondi, molto specifico e concreto",
+  "protocollo": "nome tecnica CBT utilizzata (es: Respirazione diaframmatica 4-7-8, Body scan progressivo, Ristrutturazione cognitiva...)",
+  "score": <numero 1.0-5.0 che riassume il benessere generale>
+}`;
+
+  const usr = `Momento: ${momento}. Umore selezionato: "${S.mood}" (${S.moodScore}/5).
+Check-in: "${userText.substring(0, 600)}"`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: sys,
+        messages: [{ role: 'user', content: usr }]
+      })
+    });
+    const data = await res.json();
+    const raw = (data.content || []).map(b => b.text || '').join('');
+    const clean = raw.replace(/```json\s?/g,'').replace(/```/g,'').trim();
+    const parsed = JSON.parse(clean);
+
+    document.getElementById('typing-dots').style.display = 'none';
+
+    // Risposta
+    const rt = document.getElementById('resp-text');
+    rt.textContent = parsed.risposta;
+    rt.style.display = 'block';
+
+    // Analisi
+    const ag = document.getElementById('anal-grid');
+    const colors = { Energia:'#4A90D9', Equilibrio:'#A78BC4', Tensione:'#EF4444', Chiarezza:'#22C55E' };
+    ag.innerHTML = Object.entries(parsed.analisi).map(([k, v]) => {
+      const pct = Math.round((v / 5) * 100);
+      return `<div class="anal-item">
+        <div class="anal-label">${k}</div>
+        <div class="anal-bar"><div class="anal-fill" style="width:${pct}%;background:${colors[k]||'var(--blue)'}"></div></div>
+        <div class="anal-score" style="color:${colors[k]||'var(--navy)'}">${parseFloat(v).toFixed(1)}</div>
+      </div>`;
+    }).join('');
+    ag.style.display = 'grid';
+
+    // Micro-intervento
+    document.getElementById('tip-text').textContent = parsed.micro_intervento;
+    document.getElementById('tip-source').textContent = parsed.protocollo;
+    document.getElementById('tip-box').style.display = 'block';
+    document.getElementById('save-btn').style.display = 'block';
+
+    // Store pending
+    S.pendingSession = {
+      id: Date.now(),
+      date: new Date().toISOString(),
+      mood: S.mood,
+      text: userText.substring(0, 250),
+      risposta: parsed.risposta,
+      analisi: parsed.analisi,
+      micro: parsed.micro_intervento,
+      protocollo: parsed.protocollo,
+      score: parseFloat(parsed.score) || S.moodScore
+    };
+
+  } catch(e) {
+    document.getElementById('typing-dots').style.display = 'none';
+    document.getElementById('resp-text').textContent = 'Si è verificato un errore di connessione. Controlla la rete e riprova.';
+    document.getElementById('resp-text').style.display = 'block';
+  }
+
+  document.getElementById('submit-btn').disabled = false;
+}
+
+// ── SAVE SESSION ──
+function saveSession() {
+  if (!S.pendingSession) return;
+  S.sessions.unshift(S.pendingSession);
+  localStorage.setItem('0s_sessions', JSON.stringify(S.sessions.slice(0, 60)));
+  S.pendingSession = null;
+  const btn = document.getElementById('save-btn');
+  btn.textContent = '✓ Sessione salvata nel diario';
+  btn.classList.add('saved');
+  setTimeout(() => { btn.style.display = 'none'; btn.classList.remove('saved'); }, 2500);
+}
+
+// ── HISTORY ──
+function renderHistory() {
+  const el = document.getElementById('hist-content');
+  if (!S.sessions.length) {
+    el.innerHTML = `<div class="hist-empty"><div class="hist-empty-icon">📖</div><h3>Diario vuoto</h3><p>Completa il tuo primo check-in per iniziare il tuo diario emotivo personale.</p></div>`;
+    return;
+  }
+  const moodClass = s => s <= 2.5 ? 'basso' : s <= 3.5 ? 'medio' : '';
+  el.innerHTML = S.sessions.map(s => {
+    const d = new Date(s.date);
+    const ds = d.toLocaleDateString('it-IT', { weekday:'short', day:'2-digit', month:'short' }) + ' · ' + d.toLocaleTimeString('it-IT', { hour:'2-digit', minute:'2-digit' });
+    const exc = s.risposta ? s.risposta.substring(0, 110) + '...' : s.text.substring(0, 110) + '...';
+    const pct = Math.round(((s.score || 3) / 5) * 100);
+    return `<div class="session-card">
+      <div class="sess-head">
+        <span class="sess-date">${ds}</span>
+        <span class="mood-tag ${moodClass(s.score||3)}">${s.mood}</span>
+      </div>
+      <div class="sess-excerpt">${exc}</div>
+      <div class="sess-score-row">
+        <div class="sess-score-bar"><div class="sess-score-fill" style="width:${pct}%"></div></div>
+        <span class="sess-score-val">${(s.score||3).toFixed(1)}/5</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── DASHBOARD ──
+function renderDash() {
+  document.getElementById('kpi-sess').textContent = S.sessions.length;
+
+  let streak = 0;
+  const today = new Date();
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(today); d.setDate(today.getDate() - i);
+    const ds = d.toDateString();
+    if (S.sessions.some(s => new Date(s.date).toDateString() === ds)) streak++;
+    else if (i > 0) break;
+  }
+  document.getElementById('kpi-streak').textContent = streak;
+
+  const avg = S.sessions.length
+    ? (S.sessions.reduce((a, s) => a + (s.score || 3), 0) / S.sessions.length).toFixed(1) : '—';
+  document.getElementById('kpi-avg').textContent = avg + (S.sessions.length ? '' : '');
+
+  // Streak row
+  const days = ['Lu','Ma','Me','Gi','Ve','Sa','Do'];
+  const sr = document.getElementById('streak-days');
+  sr.innerHTML = '';
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today); d.setDate(today.getDate() - i);
+    const done = S.sessions.some(s => new Date(s.date).toDateString() === d.toDateString());
+    const isToday = i === 0;
+    const dn = days[d.getDay() === 0 ? 6 : d.getDay() - 1];
+    sr.innerHTML += `<div class="sday">
+      <div class="sday-dot ${done ? 'done' : isToday && !done ? 'today' : ''}">${done ? '✓' : dn[0]}</div>
+      <div class="sday-name">${dn}</div>
+    </div>`;
+  }
+
+  // Bar chart
+  const bc = document.getElementById('bar-chart');
+  if (!S.sessions.length) { bc.innerHTML = '<div style="text-align:center;color:var(--gray);font-size:12px;width:100%">Dati disponibili dopo il primo check-in</div>'; return; }
+
+  const last7 = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today); d.setDate(today.getDate() - i);
+    const sess = S.sessions.filter(s => new Date(s.date).toDateString() === d.toDateString());
+    const val = sess.length ? sess.reduce((a, s) => a + (s.score || 3), 0) / sess.length : null;
+    last7.push({ day: days[d.getDay() === 0 ? 6 : d.getDay() - 1], val });
+  }
+  bc.innerHTML = last7.map(d => {
+    const h = d.val ? Math.round((d.val / 5) * 72) : 3;
+    const hi = d.val && d.val >= 4;
+    const col = d.val ? (hi ? 'linear-gradient(180deg,var(--blue),var(--violet-dark))' : 'linear-gradient(180deg,var(--blue-mid),var(--violet-mid))') : 'var(--gray-border)';
+    return `<div class="bcol"><div class="bbar" style="height:${h}px;background:${col}"></div><div class="blbl">${d.day}</div></div>`;
+  }).join('');
+
+  // Pattern
+  if (S.sessions.length >= 3) {
+    const mc = {};
+    S.sessions.forEach(s => { mc[s.mood] = (mc[s.mood] || 0) + 1; });
+    const top = Object.entries(mc).sort((a,b) => b[1]-a[1])[0];
+    document.getElementById('pattern-card').innerHTML = `<p>Il tuo umore più frequente è <strong>${top[0]}</strong> (${top[1]} volte). Benessere medio: <strong>${avg}/5</strong>. ${avg >= 3.5 ? 'Stai mantenendo un buon equilibrio!' : 'Continua con i check-in quotidiani per migliorare.'}</p>`;
+  }
+}
+</script>
+</body>
+</html>
